@@ -32,22 +32,21 @@ describe('lib.ts test suite', () => {
             validateInput(arg, value)
         }).toThrow(`Invalid argument or value provided for validation. [arg]: ${arg} [value]: ${value.length ? value : '(empty)'}`)
     })
-    it('Should get weather data', () => {
-        nock(CONFIG.API.visual_crossing.BASE_URL)
-            .get(CONFIG.API.visual_crossing.PATH.weather_data)
-            .reply(200, JSON.stringify(nairobi_mock_data));
+    const weather_api = () => nock(`https://${CONFIG.API.visual_crossing.BASE_URL}`)
+        .get(uri => uri.startsWith(`${CONFIG.API.visual_crossing.PATH.weather_data}/nairobi?`))
+    it('Should get weather data', done => {
+        weather_api().reply(200, nairobi_mock_data);
         getWeatherData('nairobi', 'metric', function (error: Error | null, result: WeatherData) {
             expect(error).toBe(null)
             expect(result).toEqual(nairobi_mock_data)
+            done()
         })
     })
-    it('Should fail to get weather data', () => {
-        nock(CONFIG.API.visual_crossing.BASE_URL)
-            .get(`${CONFIG.API.visual_crossing.PATH.weather_data}-intentionally-wrong-path`)
-            .reply(400, CONFIG.API.visual_crossing.FAILED_WEATHER_TEXT);
-        getWeatherData('nairobi', 'metric', function (error: Error | null, result: WeatherData) {
-            expect(error).toEqual(CONFIG.API.visual_crossing.FAILED_WEATHER_TEXT)
-            expect(result).toEqual(null)
+    it('Should fail to get weather data', done => {
+        weather_api().reply(400, CONFIG.API.visual_crossing.FAILED_WEATHER_TEXT);
+        getWeatherData('nairobi', 'metric', function (error: Error | null) {
+            expect(error).toBeInstanceOf(Error)
+            done()
         })
     })
     test('Next occurring saturday and sunday', () => {
